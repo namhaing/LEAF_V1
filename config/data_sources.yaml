@@ -1,0 +1,53 @@
+# Data source definitions
+# Two categories: auto (API-fetched) and manual (user-provided CSV/Excel)
+
+auto:
+  # Vietnamese stock OHLCV — from VNDirect API
+  vndirect:
+    base_url: "https://dchart-api.vndirect.com.vn/dchart/history"
+    resolution: "D"      # daily
+    output_dir: "data/01_raw/stocks"
+    tickers_from_config: true   # use tickers list in default.yaml
+    indices: ["VNINDEX", "VN30"]
+
+  # International / regional macro — VIX, HSI, VNM ETF
+  international:
+    provider: "yahoo"     # or "investing"
+    output_dir: "data/01_raw/international"
+    symbols:
+      - { name: "VIX",  yahoo: "^VIX",   role: "us_volatility" }
+      - { name: "HSI",  yahoo: "^HSI",   role: "regional_index" }
+      - { name: "VNM",  yahoo: "VNM",    role: "vn_etf" }
+
+  # Foreign investor flow on HOSE
+  foreign:
+    provider: "cafef"
+    output_dir: "data/01_raw/foreign"
+    note: |
+      Foreign trading data scraped from cafef.vn or similar.
+      Format: KLGD ròng, GTGD ròng, KL Mua, GT Mua, KL Bán, GT Bán
+
+# ─────────────────────────────────────────────────────────────────────────────
+
+manual:
+  # ⚠ User MUST provide these files — no public API available
+  #
+  # See data/01_raw/manual/README.md for sourcing instructions.
+
+  pmi:
+    description: "Vietnam Manufacturing PMI (S&P Global)"
+    expected_path: "data/01_raw/manual/pmi.xlsx"
+    schema:
+      columns: [year, month, pmi]
+      frequency: "monthly"
+    source_url: "https://www.spglobal.com/marketintelligence/en/mi/products/vietnam-pmi.html"
+    example_file: "data/01_raw/manual/pmi.xlsx.example"
+
+  refinancing_rate:
+    description: "State Bank of Vietnam refinancing rate"
+    expected_path: "data/01_raw/manual/refinancing_rate.csv"
+    schema:
+      columns: ["Year", "Date (YYYY-MM)", "Rate (%)"]
+      frequency: "monthly"
+    source_url: "https://www.sbv.gov.vn/"
+    example_file: "data/01_raw/manual/refinancing_rate.csv.example"

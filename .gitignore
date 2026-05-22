@@ -1,0 +1,73 @@
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ─── Virtual environments ───
+venv/
+env/
+.venv/
+envs/
+ENV/
+
+# ─── Jupyter ───
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ─── IDE / editors ───
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── OS ───
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Project-specific (personal / local) ───
+.claude/
+*.log
+
+# ─── Big data (regenerable / hosted externally) ───
+data/01_raw/
+data/02_clean/
+data/03_panel/
+data/04_features/
+data/05_splits/
+data/06_results/
+*.zip
+*.csv
+*.parquet
+
+# Allow example files
+!data/01_raw/manual/*.example
+!data/01_raw/manual/README.md
+
+# ─── Model weights / checkpoints ───
+models/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+
+# ─── Generated outputs (keep figures selectively) ───
+# outputs/figures/    # uncomment to ignore figures
+
+# ─── HuggingFace cache ───
+.cache/
+huggingface/
+
+# ─── Notebooks with cell outputs ───
+notebooks/

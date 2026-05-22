@@ -1,0 +1,74 @@
+[project]
+name = "fmleaf"
+version = "0.1.0"
+description = "LEAF: Lightweight Regime-Aware Ensemble Adapter for Foundation Models on Vietnamese Equities"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "anam" }]
+
+dependencies = [
+    # Core scientific stack
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "scikit-learn>=1.3",
+    "statsmodels>=0.14",
+    # Deep learning
+    "torch>=2.1",
+    # Visualization
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    # Config + utilities
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "huggingface_hub>=0.20",
+    # Excel reading (for manual PMI files)
+    "openpyxl>=3.1",
+    # HTTP requests (for collectors)
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+# Foundation models — install separately due to heavy / conflicting deps
+fm = [
+    # Each FM may pin different torch/transformers versions; install one at a time
+    # "timesfm",
+    # "uni2ts",
+    # "gluonts",
+    # "chronos-forecasting @ git+https://github.com/amazon-science/chronos-forecasting.git",
+]
+regime = [
+    "hmmlearn>=0.3",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+    "ipython>=8.20",
+    "jupyter>=1.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fmleaf"]
+
+[tool.uv]
+# uv-specific config; uv.lock is the source of truth for exact versions
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["data", "outputs", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]  # line length handled by formatter

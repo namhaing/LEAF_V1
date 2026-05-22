@@ -1,0 +1,139 @@
+# Single source of truth for all pipeline parameters.
+# Override via env vars: FMLEAF_CONFIG=config/custom.yaml
+
+project:
+  name: "fmleaf"
+  seed: 42
+
+# ── Data ─────────────────────────────────────────────────────────────────────
+data:
+  # Temporal range
+  start_date: "2013-01-02"
+  end_date:   "2025-12-31"
+
+  # Splits (temporal, no shuffle)
+  train_end: "2021-12-31"
+  val_end:   "2023-12-31"
+  # Test: val_end+1 → end_date
+
+  # Panel filter
+  panel_start: "2013-03-01"   # after ~2-month warmup for rolling features
+
+# ── Universe ─────────────────────────────────────────────────────────────────
+tickers:
+  - ACB
+  - BVH
+  - CTG
+  - FPT
+  - GAS
+  - HPG
+  - KDH
+  - MBB
+  - MSN
+  - PDR
+  - SSI
+  - STB
+  - VCB
+  - VIC
+  - VNM
+
+# ── Features ─────────────────────────────────────────────────────────────────
+features:
+  # The 8 context features used by all multivariate models + LEAF regime encoder
+  context:
+    - vn30_logret
+    - hsi_logret
+    - vn30_volume_log
+    - volume_ratio_20d
+    - trading_value_log
+    - foreign_net_ratio
+    - vnm_ret_lag1
+    - hsi_logret_lag1
+
+  rolling_windows: [5, 10, 20, 60]  # for stock vol features
+
+# ── Target ───────────────────────────────────────────────────────────────────
+target:
+  name: "y_return_1d"
+  type: "log_return"   # ln(Close[t+1] / Close[t])
+  horizon_days: 1
+
+# ── LEAF ─────────────────────────────────────────────────────────────────────
+leaf:
+  # Architecture
+  context_len: 60
+  encoder_dim: 32
+  dropout: 0.2
+  calibrate: true       # per-FM affine (scale + bias)
+
+  # Auxiliary features (17 scalars fed directly to router)
+  aux_features:
+    market: [vol_20d, vol_5d, trend_20d]
+    fm_track: [err_timesfm_20d, err_chronos2_20d, err_moirai2_20d,
+               da_timesfm_20d,  da_chronos2_20d,  da_moirai2_20d]
+    interaction: [disagreement_today, disagreement_20d,
+                  err_corr_tf_ch_20d, err_corr_tf_mo_20d, err_corr_ch_mo_20d]
+    ticker: [ticker_vol_20d, ticker_vol_60d, ticker_beta_60d]
+  rolling_window: 20
+
+  # Training
+  epochs: 100
+  batch_size: 32
+  lr: 1.0e-3
+  loss:
+    huber_delta: 0.01
+    entropy_target_frac: 0.85    # target H = 0.85 * log(K)
+    entropy_alpha: 0.005          # multiplier on entropy deficit penalty
+
+  # Stability — multi-seed ensemble
+  seeds: [42, 123, 2024, 7, 1337]
+
+# ── Foundation Models ────────────────────────────────────────────────────────
+foundation_models:
+  timesfm:
+    repo: "google/timesfm-1.0-200m-pytorch"
+    context_len: 128
+    backend: "torch"
+
+  chronos2:
+    repo: "amazon/chronos-2"
+    context_len: 128
+    batch_size: 32
+
+  moirai2:
+    repo: "Salesforce/moirai-2.0-R-small"
+    context_len: 128
+    prediction_length: 1
+    batch_size: 64
+
+# ── Traditional baselines ────────────────────────────────────────────────────
+baselines:
+  arima:
+    order: [1, 0, 1]
+    context_len: 256
+
+  lstm:
+    lookback: 50
+    hidden_size: 64
+    n_layers: 2
+    dropout: 0.2
+    lr: 1.0e-3
+    epochs: 100
+    batch_size: 64
+    patience: 15
+
+# ── Paths (relative to project root) ─────────────────────────────────────────
+paths:
+  raw:       "data/01_raw"
+  clean:     "data/02_clean"
+  panel:     "data/03_panel"
+  features:  "data/04_features"
+  splits:    "data/05_splits"
+  results:   "data/06_results"
+  figures:   "outputs/figures"
+
+# ── External data sources (linked from old project for now) ──────────────────
+external_sources:
+  # If old project's data is reused (Phase 1 default), point here.
+  # Set to null after Phase 2 to force fresh collection.
+  legacy_raw_dir: "d:/fm-forecasting/data"
