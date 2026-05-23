@@ -24,10 +24,7 @@ def main():
     args = ap.parse_args()
 
     cfg = load_config()
-    # NOTE: LSTM is sensitive to init; some seeds fail to converge for some
-    # tickers. We seed per-ticker inside the training loop instead.
-    if args.model == "arima":
-        set_seed(cfg.seed)
+    set_seed(cfg.seed)  # match OLD: seed set once for both ARIMA and LSTM
 
     splits_dir = cfg.paths.splits
     out_dir = ensure_dir(cfg.paths.results)

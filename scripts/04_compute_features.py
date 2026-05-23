@@ -35,12 +35,20 @@ def main():
     panel = add_stock_features(panel, windows=cfg.rolling_windows)
     log.info(f"  shape after features: {panel.shape}")
 
-    # Match OLD pipeline: drop rows where ANY macro col (including raw VIX/HSI/VNM)
-    # is NaN. This removes VN trading days when US/HK markets are closed AND
-    # rolling-window warmup rows. Matches OLD create_panel_data dropna behavior.
+    # Match OLD pipeline order:
+    #   1) dropna on macro cols FIRST — removes US/HK holidays + rolling warmup
+    #   2) bfill+ffill SECOND — fills remaining NaN in stock features at boundary
+    # (NEW dropna-before-fill replicates OLD create_panel_data.py exactly.)
     before = len(panel)
     available = [c for c in ALL_MACRO_DROPNA_COLS if c in panel.columns]
     panel = panel.dropna(subset=available).reset_index(drop=True)
+    log.info(f"  dropped {before - len(panel)} rows with NaN in macro features")
+
+    # Then bfill+ffill on remaining (stock features at rolling-window boundary).
+    # WARNING: bfill uses future data; we replicate OLD behavior exactly. Limited
+    # to first ~20 rows per ticker (volume_ma20 warmup).
+    panel = panel.bfill().ffill()
+    log.info(f"  shape after fill+dropna: {panel.shape}")
     log.info(f"  dropped {before - len(panel)} rows with NaN in macro features")
     log.info(f"  shape after dropna(macro): {panel.shape}")
 

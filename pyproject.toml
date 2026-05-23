@@ -27,6 +27,8 @@ dependencies = [
     "openpyxl>=3.1",
     # HTTP requests (for collectors)
     "requests>=2.31",
+    # Yahoo Finance (for VIX / HSI / VNM ETF auto-collection)
+    "yfinance>=0.2.40",
 ]
 
 [project.optional-dependencies]

@@ -1,9 +1,12 @@
 # Pipeline overview
 
 ```
-[01] collect       scripts/01_collect.py
-       │           Fetch auto sources (VNDirect API, international, foreign)
-       ▼           + validate manual sources (PMI, refinancing rate)
+[01] collect       scripts/01_collect.py [--mode {auto, legacy, hybrid}]
+       │             - auto:    real APIs (VNDirect stocks/indices, Yahoo VIX/HSI/VNM)
+       │             - legacy:  copy from fm-forecasting/ project
+       │             - hybrid:  auto → fall back to legacy on failure (default)
+       │           Foreign + PMI + refinancing rate must be in data/01_raw/
+       ▼           manually OR copied via legacy mode.
 data/01_raw/
 
 [02] clean         scripts/02_clean.py
