@@ -97,7 +97,7 @@ foundation_models:
 
   chronos2:
     repo: "amazon/chronos-2"
-    context_len: 128
+    context_len: 256
     batch_size: 32
 
   moirai2:
