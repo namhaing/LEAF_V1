@@ -16,3 +16,6 @@
 | 2026-12-23 | Leave the ARIMA protocol unchanged despite the degenerate KDH fit | Changing it after seeing test results would be tuning on test | E002, KDH RMSE 0.0357 | report ARIMA with and without KDH |
 | 2026-12-23 | Reject LEAF's positive-IC claim; do not extend per-FM calibration as it is | Scales flip the FMs' sign; daily IC −0.029 vs +0.038 for R2 | E002 ablation | separate calibration ablation in E003 |
 | 2026-12-23 | Renumber the plan: walk-forward moves from E002 to E003 | E002 was used for the data fix | PROJECT_STATE.md | later experiments shift by one |
+| 2026-12-23 | Remove the per-FM calibration layer from LEAF | Removing it alone raises daily IC by 0.066 [+0.015, +0.116]; its RMSE gain comes from one day | E003 | LEAF now behaves like Equal-Weight |
+| 2026-12-23 | Equal-Weight is the benchmark LEAF must beat | Uncalibrated LEAF is indistinguishable from it on MSE and daily IC | E003 | the router needs to justify itself in E004 |
+| 2026-12-23 | Use E003 for the calibration test only; walk-forward becomes E004 | One change per experiment | PROJECT_STATE.md | later experiments shift by one |

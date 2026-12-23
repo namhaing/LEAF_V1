@@ -9,6 +9,7 @@
 | R4 | 2026-05-17 | multi-seed ensemble | 5-seed average | 0.02107 | 0.01349 | +0.0429 |  | 0.4731 | current best |
 | E001 | 2026-12-23 | leak-free protocol | fit on first 80% of val dates, early-stop on last 20% (was: test) | 0.02112 | 0.01367 | +0.0532 (95% CI −0.067, +0.153) | −0.0018 pooled / +0.0095 daily | 0.4635 | keep protocol; no signal shown |
 | E002 | 2026-12-23 | full Vietnamese calendar | keep the 489 sessions dropped on US/HK holidays; rerun FMs, ARIMA, LSTM, LEAF | 0.01851 | 0.01232 | −0.0210 (95% CI −0.101, +0.061) | −0.003 daily | 0.4671 | keep data; LEAF signal rejected |
+| E003 | 2026-12-23 | no calibration | E002 with `calibrate=False` | 0.01872 | 0.01242 | +0.0197 (95% CI −0.063, +0.105) | +0.003 daily | 0.4502 | drop calibration; LEAF ≈ Equal-Weight |
 
 > **R0–R4 are not valid out-of-sample results.** Their epoch was chosen by Huber loss on the test set. They stay here for the record only. The R3 row above (+0.0438) also differs from the saved `leaf_ablation.csv`, which has R3 (seed 42) at +0.0092.
 
@@ -210,8 +211,83 @@ R3 has negative pooled IC (−0.028 … −0.009) and negative daily IC in all 5
 
 **Decision.** Keep the E002 data and use it for all later work. Reject the claim that LEAF has predictive IC. Calibration in its current form: reject, pending a separate ablation.
 
-**Next action.** E003 walk-forward, including an ablation that separates calibration (free, non-negative, none) from the interaction and ticker features. Choose the design on validation only.
+**Next action.** E003: isolate the calibration layer. Walk-forward follows as E004.
 
 **Limits.** The test period has been used many times. No correction for multiple comparisons. `pmi` and policy-rate dates are monthly, but neither is a model input.
 
 **Files.** `data/06_results/E002/` (git-ignored): FM, ARIMA and LSTM predictions, `leaf_*`, `ablation_*`, `eval_*`, `robustness.json`, `compare_e001.json`, `logs/`. Feature selection: `outputs/feature_selection/E002/`.
+
+---
+
+## E003 — LEAF without per-FM calibration (2026-12-23)
+
+**Motivation.** In E002, moving from R2 to R3 turned daily IC from +0.038 to −0.029. R3 added calibration, interaction features and ticker features at once, so the cause was not isolated. The calibration scales were mostly negative, which makes calibration the main suspect.
+
+**Hypothesis** (written before the run).
+1. Without calibration, daily IC rises clearly above E002: the paired difference has a CI above 0.
+2. LEAF then behaves like Equal-Weight. It does not beat Equal-Weight or always zero on MSE or daily IC.
+
+These are partly informed by test results already seen in E002 (R2, and LEAF's weights applied without calibration), so E003 is a diagnosis, not independent confirmation.
+
+**Change.** `calibrate=False`. Nothing else: same data, FM forecasts, 17 aux features, loss, split and seeds as E002.
+
+**Decision rule** (written before the run).
+- Calibration is the cause if hypothesis 1 holds.
+- LEAF without calibration is useful only if it beats Equal-Weight on MSE or daily IC with a CI that excludes 0.
+
+**Leakage check.** The training code takes no test labels. Scalers are fitted on the LEAF train block only. FM validation forecasts are the only training input from the FMs. Test is used for final scoring only.
+
+**Setup.** `FMLEAF_CONFIG=config/e002.yaml python scripts/15_run_e003.py`. The script asserts that `calibrate` is the only training setting that differs from E002. Seeds 42, 123, 2024, 7, 1337 for the ensemble; seeds 1–5 only to measure seed noise. Same 7470 test rows and bootstrap as E002.
+
+**Result.**
+
+| Model | RMSE | MAE | DA | Pooled IC [95% CI] | Daily IC [95% CI] | Daily Rank IC [95% CI] | R² vs zero [95% CI] |
+|---|---:|---:|---:|---|---|---|---|
+| **LEAF E003 (no calibration)** | 0.01872 | 0.01242 | 0.4502 | +0.020 [−0.063, +0.105] | +0.036 [+0.007, +0.066] | +0.003 [−0.021, +0.028] | −0.042 [−0.102, +0.005] |
+| LEAF E002 (previous version) | 0.01851 | 0.01232 | 0.4671 | −0.021 [−0.101, +0.061] | −0.029 [−0.056, −0.002] | −0.003 [−0.027, +0.021] | −0.019 [−0.044, +0.004] |
+| Equal-Weight | 0.01871 | 0.01248 | 0.4482 | +0.031 [−0.053, +0.110] | +0.034 [+0.004, +0.065] | −0.002 [−0.026, +0.022] | −0.041 [−0.093, +0.003] |
+| Always zero | **0.01834** | **0.01218** | n/a | undefined | undefined | undefined | 0 |
+
+TimesFM, Chronos-2, Moirai-2, ARIMA and LSTM are unchanged from E002; see the table there.
+
+**Paired, E003 minus other.**
+
+| vs | MSE difference (×1e-5) | Daily IC difference | Daily Rank IC difference |
+|---|---|---|---|
+| LEAF E002 | +0.8 [−1.3, +3.4] | **+0.066 [+0.015, +0.116]** | +0.007 [−0.033, +0.046] |
+| Equal-Weight | +0.0 [−0.3, +0.6] | +0.002 [−0.009, +0.014] | +0.005 [−0.008, +0.018] |
+| TimesFM | −0.1 [−0.7, +0.9] | +0.014 [−0.006, +0.033] | +0.011 [−0.007, +0.029] |
+| Chronos-2 | −0.5 [−1.5, −0.0] | −0.006 [−0.019, +0.008] | −0.003 [−0.015, +0.010] |
+| Moirai-2 | −0.6 [−1.4, +0.5] | +0.012 [−0.008, +0.033] | +0.018 [−0.003, +0.039] |
+| ARIMA | −4.9 [−6.9, −2.5] | +0.043 [+0.001, +0.087] | −0.002 [−0.036, +0.031] |
+| LSTM | +0.8 [−0.8, +3.3] | +0.033 [−0.007, +0.071] | +0.011 [−0.027, +0.047] |
+| Always zero | +1.4 [−0.2, +4.1] | undefined | undefined |
+
+**Regimes, pooled IC.**
+
+| Model | Bear (164 days) | Sideway (170) | Bull (164) |
+|---|---|---|---|
+| LEAF E003 | −0.003 [−0.159, +0.185] | +0.010 [−0.049, +0.072] | +0.070 [+0.004, +0.129] |
+| LEAF E002 | −0.007 [−0.170, +0.153] | +0.049 [−0.004, +0.101] | −0.084 [−0.172, +0.012] |
+| Equal-Weight | +0.023 [−0.133, +0.190] | −0.008 [−0.071, +0.056] | +0.072 [−0.013, +0.146] |
+
+**Router.** Mean weights: TimesFM 0.27, Chronos-2 0.56, Moirai-2 0.18. Entropy 0.931, just below the penalty threshold of 0.934, so the entropy floor is what stops further concentration on Chronos-2. Weights barely differ by regime (Chronos-2 0.53–0.58). Correlation with Equal-Weight: 0.95.
+
+**Seeds.** Daily IC is stable: +0.034 to +0.039 over 10 seeds, +0.036 to +0.038 over all 252 five-seed ensembles. In E002, daily IC ranged from −0.035 to −0.004 over the 5 main seeds.
+
+**Early-stopping block (validation).** Mean best Huber loss ×1e-4: E002 1.006, always zero 1.009, E003 1.027, Equal-Weight 1.039. Validation loss prefers the calibrated version, although its daily IC on test is worse.
+
+**Interpretation.**
+1. Hypothesis 1 holds. Calibration causes the negative daily IC of E002: removing it alone raises daily IC by 0.066.
+2. Hypothesis 2 holds. Without calibration LEAF is statistically indistinguishable from Equal-Weight and still loses to always zero on RMSE and MAE. The router adds nothing measurable.
+3. Calibration's lower RMSE is not a real gain: the MSE difference has a CI that includes 0 and comes from one day. Without 2025-04-09, RMSE is 0.01806 for E003 and 0.01839 for E002.
+4. The positive daily IC belongs to the FMs, not to LEAF: Equal-Weight and Chronos-2 have it too. Daily Rank IC is about 0, so it is not evidence of stable stock ranking.
+5. Huber loss on 100 validation days selects a model with worse daily IC. The selection criterion does not match the goal.
+
+**Decision.** Reject the calibration layer. Keep LEAF without calibration as the version for further tests, but do not claim an improvement: it fails the pre-set usefulness rule against Equal-Weight.
+
+**Next action.** E004 walk-forward with Equal-Weight as the benchmark to beat. If the router still does not beat it, stop developing the router.
+
+**Limits.** This is a diagnosis on a test set that has been used many times, and the outcome was partly foreseeable from E002. Validation loss alone would not have selected E003. The non-negative calibration variant was not run. No correction for multiple comparisons.
+
+**Files.** `data/06_results/E003/` (git-ignored): `leaf_run.json`, `leaf_predictions.csv` (with router weights), `leaf_seed_predictions.csv`, `eval_metrics.csv`, `eval_regime.csv`, `eval.json`, `logs/`. Code: `scripts/15_run_e003.py`.

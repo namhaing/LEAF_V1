@@ -1,6 +1,6 @@
 # Paper Claims
 
-Last reviewed: 2026-12-23, after E002. All evidence below uses the leak-free protocol on the full Vietnamese calendar: 7470 rows, 498 days, 2024-01-02 → 2025-12-30. Brackets are 95% block-bootstrap CIs over days, not corrected for multiple comparisons. Do not cite R0–R4 from May 2026 (epochs chosen on test) or E001 (11% of test days had multi-session labels).
+Last reviewed: 2026-12-23, after E003. "LEAF" means the calibrated E002 version unless E003 is named. All evidence below uses the leak-free protocol on the full Vietnamese calendar: 7470 rows, 498 days, 2024-01-02 → 2025-12-30. Brackets are 95% block-bootstrap CIs over days, not corrected for multiple comparisons. Do not cite R0–R4 from May 2026 (epochs chosen on test) or E001 (11% of test days had multi-session labels).
 
 ## Claim 0 — LEAF has positive predictive IC
 
@@ -35,17 +35,25 @@ Evidence:
 - The whole gain comes from 2025-04-09. Without that day LEAF is worse: 0.01839 vs 0.01806.
 - Daily IC difference −0.063 [−0.116, −0.011].
 
+## Claim 2b — LEAF without calibration improves over Equal-Weight ensemble
+
+Status: **not supported** (E003)
+
+Evidence:
+- MSE difference +0.0e-5 [−0.3e-5, +0.6e-5]; daily IC difference +0.002 [−0.009, +0.014]; daily Rank IC difference +0.005 [−0.008, +0.018].
+- Forecast correlation with Equal-Weight: 0.95.
+
 ## Claim 3 — Calibration and interaction features are decisive
 
-Status: **they change behaviour, but do not improve the signal**
+Status: **reversed for calibration: it harms the signal** (E003)
 
-Evidence (5 seeds per variant):
-- R2 → R3/R4 ensemble: RMSE 0.01871 → 0.01851, daily IC +0.038 [+0.009, +0.067] → −0.029 [−0.056, −0.002].
-- At least two of three calibration scales are negative in all 5 seeds. LEAF's forecast correlates −0.70 with Equal-Weight.
-- Without calibration, LEAF's weights give almost exactly Equal-Weight (correlation 0.999).
+Evidence:
+- Removing only the calibration layer raises daily IC from −0.029 to +0.036; paired difference +0.066 [+0.015, +0.116].
+- The MSE difference is not significant (+0.8e-5 [−1.3e-5, +3.4e-5]). Without 2025-04-09, the uncalibrated version has the lower RMSE (0.01806 vs 0.01839).
+- At least two of three calibration scales are negative in all 5 seeds of E002.
+- Interaction and ticker features add nothing visible: R2 (without them) has daily IC +0.038, E003 (with them) +0.036.
 
-Need:
-- Ablation separating calibration (free, non-negative, none), interaction and ticker features.
+Limits: test set already used many times; validation loss alone would have kept calibration.
 
 ## Claim 4 — LEAF avoids Bear-regime collapse
 

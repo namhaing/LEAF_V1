@@ -21,6 +21,8 @@ Rebuilt from `fm-forecasting/` with clean architecture, config-driven pipeline, 
 
 **LEAF does not show predictive signal.** It has the lowest error of the seven models, but it ties LSTM on RMSE and no model beats always predicting 0. Every pooled-IC confidence interval includes 0, and LEAF's daily IC is below Equal-Weight, TimesFM and Chronos-2. ARIMA's RMSE is inflated by a degenerate fit on KDH (0.01834 without it).
 
+**The calibration layer is the cause of the negative daily IC (E003).** Removing only that layer raises daily IC from −0.029 to +0.036 [+0.007, +0.066]. LEAF then matches Equal-Weight (RMSE 0.01872 vs 0.01871, daily IC difference +0.002 [−0.009, +0.014]), so the router adds no measurable value yet.
+
 **Earlier numbers are superseded.** The May 2026 result (IC +0.0429) chose epochs on the test set. E001 fixed that, but used a panel without 489 Vietnamese sessions, so 11% of test days had multi-session labels. E002 fixes both. See [`experiments/EXPERIMENT_LOG.md`](experiments/EXPERIMENT_LOG.md) for full results and [`docs/PAPER_CLAIMS.md`](docs/PAPER_CLAIMS.md) for what the evidence supports. [`docs/LEAF_DESIGN.md`](docs/LEAF_DESIGN.md) describes the architecture.
 
 ---
@@ -65,6 +67,7 @@ python scripts/09_run_ablation.py --exp-id E002 --chronos-prefix chronos2
 python scripts/12_evaluate_e001.py --exp-id E002      # metrics + confidence intervals
 python scripts/13_e001_robustness.py --exp-id E002    # seeds, shock days, paired tests
 python scripts/14_compare_e002_e001.py                # needs the E001 results as well
+python scripts/15_run_e003.py                         # E003: LEAF without calibration
 ```
 
 The default `config/default.yaml` still builds the old panel, which drops foreign-holiday sessions. Without flags, scripts 08 and 09 run E001 and expect `chronos2_ctx128_*.csv` in `data/06_results/`.
@@ -157,7 +160,8 @@ leaf_v1/
 │   ├── 11_make_figures.py
 │   ├── 12_evaluate_e001.py       # metrics, block-bootstrap CIs, regimes (E001, E002)
 │   ├── 13_e001_robustness.py     # seeds, shock days, paired tests (E001, E002)
-│   └── 14_compare_e002_e001.py   # like-for-like on common days
+│   ├── 14_compare_e002_e001.py   # like-for-like on common days
+│   └── 15_run_e003.py            # E003: LEAF without the calibration layer
 │
 ├── tests/
 │   ├── test_config.py

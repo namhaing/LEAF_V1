@@ -4,6 +4,7 @@
 
 - Version: LEAF E002 — 5-seed ensemble, quy trình của E001, dữ liệu giữ đủ mọi phiên giao dịch Việt Nam
 - Status: mốc tham chiếu mới. **LEAF không có tín hiệu dự báo trên tập test.**
+- **E003 (bỏ lớp hiệu chỉnh)** là phiên bản dùng cho các thử nghiệm tiếp theo. Nó sửa được daily IC âm nhưng chỉ ngang Equal-Weight. Báo cáo Word (`reports/BaoCao_NCKH_2026_E003.docx`, không đưa lên GitHub) giữ E002 làm kết quả chính và trình bày E003 ở mục 6.6.
 - Config: `config/e002.yaml` (chạy với `FMLEAF_CONFIG=config/e002.yaml`)
 - Train: 2022-01-04 → 2023-08-09 (80% đầu của val); early stopping: 2023-08-10 → 2023-12-29
 - Test period: 2024-01-02 → 2025-12-30 (498 phiên)
@@ -19,6 +20,7 @@ Khoảng tin cậy 95%, block bootstrap theo ngày. Bảng đầy đủ: `experi
 | Model | RMSE | MAE | Pooled IC | Daily IC | Daily Rank IC | DA |
 |---|---:|---:|---|---|---|---:|
 | LEAF E002 | 0.01851 | 0.01232 | −0.021 [−0.101, +0.061] | −0.029 [−0.056, −0.002] | −0.003 [−0.027, +0.021] | 0.4671 |
+| LEAF E003 (không hiệu chỉnh) | 0.01872 | 0.01242 | +0.020 [−0.063, +0.105] | +0.036 [+0.007, +0.066] | +0.003 [−0.021, +0.028] | 0.4502 |
 | Luôn đoán 0 | 0.01834 | 0.01218 | không xác định | không xác định | không xác định | n/a |
 | LSTM-MV | 0.01852 | 0.01248 | +0.008 | +0.004 | −0.007 | 0.4537 |
 | Equal-Weight | 0.01871 | 0.01248 | +0.031 | +0.034 [+0.004, +0.065] | −0.002 | 0.4482 |
@@ -47,10 +49,13 @@ Khoảng tin cậy 95%, block bootstrap theo ngày. Bảng đầy đủ: `experi
 5. Lợi thế RMSE của LEAF so với Equal-Weight đến từ một ngày duy nhất (09/04/2025).
 6. Router gần như chia đều trọng số (entropy 1.092 / 1.099).
 7. Chronos-2 và Equal-Weight có daily IC dương, nhưng Rank IC gần 0; chưa hiệu chỉnh so sánh bội.
+8. E003: chỉ bỏ lớp hiệu chỉnh đã tăng daily IC thêm 0.066 [+0.015, +0.116]. Lớp này là nguyên nhân làm daily IC của E002 âm.
+9. E003: LEAF không hiệu chỉnh không khác Equal-Weight về MSE và daily IC; router chưa tạo thêm giá trị.
+10. E003: Huber loss trên 100 ngày validation lại ưu tiên bản có hiệu chỉnh, nên tiêu chí chọn mô hình chưa khớp với mục tiêu IC.
 
 ## Current Main Problems
 
-1. Chưa có bằng chứng LEAF dự báo được return; calibration đang đảo dấu tín hiệu của các FM.
+1. Chưa có bằng chứng LEAF dự báo được return hoặc tốt hơn Equal-Weight.
 2. Tập test đã được dùng nhiều lần, không còn là holdout mới.
 3. Hai năm test quá ngắn so với độ nhiễu; cần walk-forward.
 4. ARIMA suy biến ở mã KDH (RMSE 0.0357), làm RMSE chung của ARIMA cao lên.
@@ -62,10 +67,10 @@ Khoảng tin cậy 95%, block bootstrap theo ngày. Bảng đầy đủ: `experi
 
 ## Next Planned Experiments
 
-E002 đã dùng cho việc sửa dữ liệu, nên kế hoạch cũ lùi một số.
+E002 đã dùng cho việc sửa dữ liệu và E003 cho việc bỏ lớp hiệu chỉnh, nên kế hoạch cũ lùi hai số.
 
-1. E003 — Walk-forward, kèm ablation tách riêng calibration (tự do / không âm / bỏ) khỏi interaction và ticker features. Chọn thiết kế chỉ trên validation.
-2. E004 — Volatility/liquidity regime analysis.
-3. E005 — Factor-adjusted IC.
-4. E006 — Residual return target (bỏ thành phần thị trường, nơi pooled IC đang bị vài ngày sốc chi phối).
-5. E007 — Transaction-cost-aware portfolio simulation, chỉ làm khi có tín hiệu.
+1. E004 — Walk-forward cho LEAF không hiệu chỉnh, mốc phải thắng là Equal-Weight. Nếu router vẫn không thắng thì dừng phát triển router.
+2. E005 — Volatility/liquidity regime analysis.
+3. E006 — Factor-adjusted IC.
+4. E007 — Residual return target (bỏ thành phần thị trường, nơi pooled IC đang bị vài ngày sốc chi phối).
+5. E008 — Transaction-cost-aware portfolio simulation, chỉ làm khi có tín hiệu.
