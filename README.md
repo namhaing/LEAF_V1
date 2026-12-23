@@ -6,18 +6,22 @@ Rebuilt from `fm-forecasting/` with clean architecture, config-driven pipeline, 
 
 ---
 
-## Headline result (test 2024-01-03 → 2025-12-30, 15 tickers × 416 days = 6240 rows)
+## Headline result — E002 (test 2024-01-02 → 2025-12-30, 15 tickers × 498 days = 7470 rows)
 
-| Model | RMSE ↓ | MAE ↓ | IC ↑ | DA ↑ |
-|---|---|---|---|---|
-| **LEAF (5-seed ensemble)** | **0.02107** | **0.01349** | **+0.0429** | **0.4731** |
-| ARIMA(1,0,1) | 0.02130 | 0.01370 | −0.0229 | 0.4739 |
-| Chronos-2 (zero-shot) | 0.02175 | 0.01377 | −0.0557 | 0.4518 |
-| TimesFM 1.0-200M (zero-shot) | 0.02287 | 0.01399 | −0.0566 | 0.4614 |
-| Equal-Weight (3 FM) | 0.02271 | 0.01411 | −0.0698 | 0.4558 |
-| Moirai-2-R-small (zero-shot) | 0.02469 | 0.01520 | −0.0707 | 0.4563 |
+| Model | RMSE ↓ | MAE ↓ | Pooled IC | Daily IC [95% CI] | DA |
+|---|---|---|---|---|---|
+| Always predict 0 | **0.01834** | **0.01218** | n/a | n/a | n/a |
+| **LEAF (5-seed ensemble)** | 0.01851 | 0.01232 | −0.021 | −0.029 [−0.056, −0.002] | 0.4671 |
+| LSTM | 0.01852 | 0.01248 | +0.008 | +0.004 [−0.020, +0.027] | 0.4537 |
+| Equal-Weight (3 FM) | 0.01871 | 0.01248 | +0.031 | +0.034 [+0.004, +0.065] | 0.4482 |
+| TimesFM 1.0-200M (zero-shot) | 0.01874 | 0.01255 | +0.041 | +0.023 [−0.007, +0.054] | 0.4550 |
+| Chronos-2 (zero-shot) | 0.01886 | 0.01245 | −0.013 | +0.042 [+0.015, +0.069] | 0.4503 |
+| Moirai-2-R-small (zero-shot) | 0.01888 | 0.01271 | +0.048 | +0.024 [−0.008, +0.057] | 0.4424 |
+| ARIMA(1,0,1) | 0.01998 | 0.01357 | −0.001 | −0.006 [−0.028, +0.016] | 0.4691 |
 
-LEAF is the **only model with positive IC** despite being built from three FMs that are all individually negative-IC. See [`docs/LEAF_DESIGN.md`](docs/LEAF_DESIGN.md) for architecture and [`docs/LEAF_IMPROVEMENT_REPORT.md`](docs/LEAF_IMPROVEMENT_REPORT.md) for the 4-round design history.
+**LEAF does not show predictive signal.** It has the lowest error of the seven models, but it ties LSTM on RMSE and no model beats always predicting 0. Every pooled-IC confidence interval includes 0, and LEAF's daily IC is below Equal-Weight, TimesFM and Chronos-2. ARIMA's RMSE is inflated by a degenerate fit on KDH (0.01834 without it).
+
+**Earlier numbers are superseded.** The May 2026 result (IC +0.0429) chose epochs on the test set. E001 fixed that, but used a panel without 489 Vietnamese sessions, so 11% of test days had multi-session labels. E002 fixes both. See [`experiments/EXPERIMENT_LOG.md`](experiments/EXPERIMENT_LOG.md) for full results and [`docs/PAPER_CLAIMS.md`](docs/PAPER_CLAIMS.md) for what the evidence supports. [`docs/LEAF_DESIGN.md`](docs/LEAF_DESIGN.md) describes the architecture.
 
 ---
 
@@ -47,6 +51,24 @@ make test             # pytest
 make feature-selection  # re-run 3-method voting analysis
 ```
 
+To reproduce the headline result (E002), use its config. Outputs go to separate `E002/` folders:
+
+```bash
+export FMLEAF_CONFIG=config/e002.yaml
+python scripts/03_build_panel.py
+python scripts/04_compute_features.py
+python scripts/05_create_splits.py
+python scripts/06_run_baselines.py --model arima      # and: lstm
+python scripts/07_run_foundation.py --model timesfm   # and: chronos2, moirai2 (own venvs)
+python scripts/08_run_leaf.py --exp-id E002 --chronos-prefix chronos2
+python scripts/09_run_ablation.py --exp-id E002 --chronos-prefix chronos2
+python scripts/12_evaluate_e001.py --exp-id E002      # metrics + confidence intervals
+python scripts/13_e001_robustness.py --exp-id E002    # seeds, shock days, paired tests
+python scripts/14_compare_e002_e001.py                # needs the E001 results as well
+```
+
+The default `config/default.yaml` still builds the old panel, which drops foreign-holiday sessions. Without flags, scripts 08 and 09 run E001 and expect `chronos2_ctx128_*.csv` in `data/06_results/`.
+
 Foundation models need separate installs (heavy / conflicting deps):
 ```bash
 pip install timesfm
@@ -68,6 +90,7 @@ leaf_v1/
 │
 ├── config/
 │   ├── default.yaml           # ALL hyperparameters / dates / tickers
+│   ├── e002.yaml              # E002: keeps every Vietnamese session (current reference)
 │   └── data_sources.yaml      # API endpoints + manual file schemas
 │
 ├── data/                      # gitignored
@@ -110,6 +133,7 @@ leaf_v1/
 │   │   └── leaf/
 │   │       ├── architecture.py   # RegimeEncoder, DynamicRouter, LEAF
 │   │       ├── features.py       # 17 aux features
+│   │       ├── protocol.py       # date-based train / early-stop split
 │   │       └── train.py          # multi-seed training
 │   │
 │   ├── evaluation/
@@ -130,13 +154,18 @@ leaf_v1/
 │   ├── 08_run_leaf.py
 │   ├── 09_run_ablation.py
 │   ├── 10_evaluate.py
-│   └── 11_make_figures.py
+│   ├── 11_make_figures.py
+│   ├── 12_evaluate_e001.py       # metrics, block-bootstrap CIs, regimes (E001, E002)
+│   ├── 13_e001_robustness.py     # seeds, shock days, paired tests (E001, E002)
+│   └── 14_compare_e002_e001.py   # like-for-like on common days
 │
 ├── tests/
 │   ├── test_config.py
 │   ├── test_targets_no_leakage.py
 │   ├── test_splits.py
 │   ├── test_features.py
+│   ├── test_full_calendar.py
+│   ├── test_leaf_protocol.py
 │   └── test_pipeline_reproducibility.py
 │
 ├── outputs/figures/           # 5 committed paper-ready PNGs
@@ -173,8 +202,8 @@ See [`docs/PIPELINE.md`](docs/PIPELINE.md) for the full data flow.
 
 ## Reproducibility guarantees
 
-- **Bit-for-bit identical** with `fm-forecasting/` legacy pipeline (verified on test split: 6240 rows, `y_return_1d` matches to 1e-6)
-- **LEAF 5-seed ensemble:** IC = +0.0429 (deterministic given fixed seeds 42, 123, 2024, 7, 1337)
+- **Default config: bit-for-bit identical** with `fm-forecasting/` legacy pipeline (verified on test split: 6240 rows, `y_return_1d` matches to 1e-6)
+- **LEAF 5-seed ensemble:** deterministic given fixed seeds 42, 123, 2024, 7, 1337 on the same PyTorch version
 - `cudnn.deterministic = True` + `set_seed()` for full RNG control
 - Single source of truth in `config/default.yaml` — change one line, re-run, get new result
 - Tests verify: no target leakage, splits disjoint, scaler fit on train only, target definition correct
@@ -183,13 +212,15 @@ See [`docs/PIPELINE.md`](docs/PIPELINE.md) for the full data flow.
 
 ## Key figures (in `outputs/figures/`)
 
+> These figures show the superseded May 2026 run, not E002.
+
 | File | Content |
 |---|---|
 | `fig1_model_comparison.png` | RMSE/MAE/IC/DA bar chart across all models |
 | `fig2_ic_heatmap.png` | Per-ticker × per-model IC heatmap |
 | `fig3_regime_weights.png` | LEAF dynamic weights by Bull/Sideway/Bear regime |
 | `fig4_weight_timeline.png` | LEAF weights over time with regime background |
-| `fig5_ic_per_regime.png` | IC per regime — shows LEAF avoids Bear-regime collapse |
+| `fig5_ic_per_regime.png` | IC per regime (May 2026 run; the "avoids Bear collapse" reading did not hold in E002) |
 
 ---
 
@@ -201,7 +232,7 @@ See [`docs/PIPELINE.md`](docs/PIPELINE.md) for the full data flow.
 | 2 | Data layer (collect → splits) + tests + validators | ✅ |
 | 3 | All models (baselines + 3 FMs + LEAF + ablation) | ✅ |
 | 4 | Eval + figures + reproducibility test + docs | ✅ |
-| 5 | Paper-grade evaluation (Sharpe, DM test, bootstrap CI, portfolio) | ⏳ pending |
+| 5 | Paper-grade evaluation: bootstrap CIs and paired tests ✅; Sharpe, portfolio pending | 🔄 partial |
 | 6 | Method extensions (walk-forward, dynamic calibration) | ⏳ pending |
 | 7 | Real API collectors (replace legacy bootstrap) | ⏳ pending |
 

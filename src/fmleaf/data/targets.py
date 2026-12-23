@@ -44,6 +44,30 @@ def add_log_return_targets(
     return df
 
 
+def mask_multi_session_targets(
+    df: pd.DataFrame, calendar: pd.Series, target_col: str = "y_return_1d"
+) -> tuple[pd.DataFrame, int]:
+    """Set the 1-day target to NaN when the ticker's next row is not the next market session.
+
+    Happens when a ticker is suspended. Returns (df, number of targets removed).
+    """
+    df = df.sort_values(["ticker", "date"]).reset_index(drop=True)
+    skips = target_skips_session(df, calendar)
+    df.loc[skips, [target_col, "y_direction_1d"]] = np.nan, pd.NA
+    return df, int(skips.sum())
+
+
+def target_skips_session(df: pd.DataFrame, calendar: pd.Series) -> pd.Series:
+    """True where the ticker's next row is later than the next session in `calendar`.
+
+    `df` must be sorted by [ticker, date].
+    """
+    days = pd.Series(pd.to_datetime(calendar).sort_values().unique())
+    next_session = pd.Series(days.shift(-1).to_numpy(), index=days)
+    next_row = df.groupby("ticker", sort=False)["date"].shift(-1)
+    return next_row.notna() & (next_row > df["date"].map(next_session))
+
+
 def drop_missing_targets(df: pd.DataFrame, target_col: str = "y_return_1d") -> pd.DataFrame:
     """Drop rows where target is NaN (typically last `horizon` rows per ticker)."""
     return df.dropna(subset=[target_col]).reset_index(drop=True)

@@ -40,7 +40,8 @@ def load_timesfm(repo: str, context_len: int = 128, per_core_batch_size: int = 3
 
 
 def forecast_timesfm_rolling(
-    model, ret_all: np.ndarray, n_ctx_start: int, n_forecast: int, context_len: int = 128
+    model, ret_all: np.ndarray, n_ctx_start: int, n_forecast: int, context_len: int = 128,
+    batch_size: int = 32,
 ) -> np.ndarray:
     """Rolling 1-step forecast.
 
@@ -53,25 +54,14 @@ def forecast_timesfm_rolling(
 
     preds = []
     t0 = time.time()
-    for i in range(n_forecast):
-        ctx_end = n_ctx_start + i
-        ctx = ret_all[max(0, ctx_end - context_len) : ctx_end]
-        if len(ctx) == 0:
-            preds.append(0.0)
-            continue
-        try:
-            point_forecast, _ = model.forecast(
-                inputs=[ctx.astype(np.float32)], freq=[0]
-            )
-            preds.append(float(point_forecast[0][0]))
-        except Exception as e:
-            print(f"[TimesFM] step {i} error: {str(e)[:60]}")
-            preds.append(0.0)
-        # Progress every 50 steps
-        if (i + 1) % 50 == 0:
-            elapsed = time.time() - t0
-            eta = elapsed / (i + 1) * (n_forecast - i - 1)
-            print(f"    step {i+1}/{n_forecast}  elapsed {elapsed:.0f}s  ETA {eta:.0f}s", flush=True)
+    # TimesFM pads every call to a full batch, so sending the windows together gives
+    # the same forecasts for a fraction of the time. Each window still ends at its own t.
+    for lo in range(0, n_forecast, batch_size):
+        ends = [n_ctx_start + i for i in range(lo, min(lo + batch_size, n_forecast))]
+        windows = [ret_all[max(0, e - context_len) : e].astype(np.float32) for e in ends]
+        point_forecast, _ = model.forecast(inputs=windows, freq=[0] * len(windows))
+        preds.extend(float(p[0]) for p in point_forecast)
+    print(f"    {n_forecast} steps in {time.time() - t0:.0f}s", flush=True)
     return np.array(preds, dtype=np.float32)
 
 

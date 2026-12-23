@@ -28,6 +28,8 @@ class DataCfg:
     train_end: str
     val_end: str
     panel_start: str
+    # False = legacy panel (drops Vietnamese sessions on US/HK holidays). True from E002 on.
+    keep_all_sessions: bool = False
 
 
 @dataclass(frozen=True)

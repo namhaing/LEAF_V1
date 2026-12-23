@@ -92,6 +92,25 @@ def build_macro_frame(
     return base
 
 
+def align_to_vn_calendar(
+    calendar: pd.Series, vn30: pd.DataFrame, vix: pd.DataFrame, hsi: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Align VN30, VIX and HSI to the Vietnamese calendar without dropping any session.
+
+    When the foreign market is closed, levels keep the last PAST value and the
+    HSI return is 0 (the index did not move). VN30 is missing on one session
+    (2013-05-24) and is carried the same way. No future value is used.
+    """
+    cal = pd.DataFrame({"date": pd.to_datetime(calendar).sort_values().unique()})
+    vn30_out = pd.merge_asof(cal, vn30.dropna().sort_values("date"), on="date")
+    vix_out = pd.merge_asof(cal, vix.dropna(subset=["vix"]).sort_values("date"), on="date")
+    hsi = hsi.sort_values("date")
+    level = pd.merge_asof(cal, hsi[["date", "hsi_close"]].dropna(), on="date")
+    hsi_out = level.merge(hsi[["date", "hsi_logret"]], on="date", how="left")
+    hsi_out["hsi_logret"] = hsi_out["hsi_logret"].fillna(0.0)
+    return vn30_out, vix_out, hsi_out
+
+
 def build_panel(
     stocks: pd.DataFrame,
     macro: pd.DataFrame,

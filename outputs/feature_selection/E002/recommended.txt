@@ -1,0 +1,22 @@
+FEATURE SELECTION RESULTS (3-method voting)
+======================================================================
+
+Excluded features (mechanical/problematic): ['open_close_ret', 'high_low_range', 'close_ret_5d', 'close_ret_20d', 'volume_change']
+
+Recommended (votes == 3, top 12):
+   1. pmi_change                 votes=3 corr=0.0214 mi=0.1371
+   2. pmi                        votes=3 corr=0.0095 mi=0.1241
+   3. interest_rate_lag1         votes=3 corr=0.0279 mi=0.1051
+   4. vnm_ret_lag1               votes=3 corr=0.0340 mi=0.0684
+   5. trading_value_ma20         votes=3 corr=0.0071 mi=0.1050
+   6. volume_ma20                votes=3 corr=0.0158 mi=0.0838
+
+Current config (context_features in default.yaml):
+  [?] 1. vn30_logret
+  [?] 2. hsi_logret
+  [?] 3. vn30_volume_log
+  [?] 4. volume_ratio_20d
+  [?] 5. trading_value_log
+  [?] 6. foreign_net_ratio
+  [OK] 7. vnm_ret_lag1
+  [?] 8. hsi_logret_lag1

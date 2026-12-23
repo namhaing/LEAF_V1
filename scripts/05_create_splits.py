@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fmleaf.config import load_config
 from fmleaf.data.panel import MACRO_FEATURE_COLS
 from fmleaf.data.splits import fit_scaler_on_train, save_scaler, temporal_split
-from fmleaf.data.targets import add_log_return_targets, drop_missing_targets
-from fmleaf.data.validators import run_all_checks
+from fmleaf.data.targets import add_log_return_targets, drop_missing_targets, mask_multi_session_targets
+from fmleaf.data.validators import check_one_session_target, run_all_checks
 from fmleaf.utils import ensure_dir, get_logger, utf8_stdout
 
 utf8_stdout()
@@ -35,6 +35,11 @@ def main():
 
     log.info("Adding log-return targets (horizons 1, 5)...")
     df = add_log_return_targets(df, horizons=(1, 5))
+
+    if cfg.data.keep_all_sessions:
+        calendar = pd.read_csv(cfg.paths.clean / "vnindex.csv", parse_dates=["date"])["date"]
+        df, n_masked = mask_multi_session_targets(df, calendar)
+        log.info(f"  removed {n_masked} targets spanning more than one session (suspended ticker)")
 
     n_total = len(df)
     df = drop_missing_targets(df, "y_return_1d")
@@ -92,6 +97,8 @@ def main():
     # --- Run validators ---
     log.info("Running data validators...")
     results = run_all_checks(df, train, val, test, expected_tickers=cfg.tickers)
+    if cfg.data.keep_all_sessions:
+        results.append(check_one_session_target(df, calendar, n_masked))
     all_passed = all(r.passed for r in results)
     for r in results:
         sym = "[OK]" if r.passed else "[FAIL]"

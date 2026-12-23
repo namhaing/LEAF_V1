@@ -11,6 +11,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from fmleaf.data.targets import target_skips_session
+
 
 @dataclass
 class CheckResult:
@@ -140,6 +142,20 @@ def check_per_ticker_completeness(df: pd.DataFrame, expected_tickers: list[str])
         "per_ticker_completeness",
         True,
         f"{len(found)} tickers, rows per ticker in [{min_count}, {max_count}]",
+    )
+
+
+def check_one_session_target(df: pd.DataFrame, calendar: pd.Series, n_masked: int) -> CheckResult:
+    """No market session may be missing between a row and the ticker's next row.
+
+    `n_masked` rows were removed on purpose (suspended ticker), so the row before
+    each of them legitimately skips one session. Its label is still correct: it was
+    computed before the removal.
+    """
+    skips = int(target_skips_session(df.sort_values(["ticker", "date"]), calendar).sum())
+    return CheckResult(
+        "one_session_target", skips <= n_masked,
+        f"{skips} rows followed by a missing session ({n_masked} expected from suspensions)",
     )
 
 

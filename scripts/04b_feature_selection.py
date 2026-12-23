@@ -14,6 +14,7 @@ Writes: outputs/feature_selection/{summary.csv, recommended.txt, scores.png}
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -50,9 +51,12 @@ EXCLUDE = [
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", default=str(Path("outputs") / "feature_selection"))
+    args = ap.parse_args()
     cfg = load_config()
     train_path = cfg.paths.splits / "train.csv"
-    out_dir = ensure_dir(Path("outputs") / "feature_selection")
+    out_dir = ensure_dir(Path(args.out_dir))
 
     log.info(f"Loading train data from {train_path}")
     df_train = pd.read_csv(train_path, parse_dates=["date"])

@@ -1,5 +1,7 @@
 # LEAF Development Report
 
+> **Superseded (2026-12-23).** The results below, including IC +0.0429, chose epochs on the test set and used multi-session labels. They are not valid evidence. Current results: [E002](../experiments/EXPERIMENT_LOG.md).
+
 ## 1. Current Summary
 
 Current best version:

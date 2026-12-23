@@ -1,5 +1,7 @@
 # LEAF Improvement Report
 
+> **Superseded (2026-12-23).** The results below, including IC +0.0429, chose epochs on the test set and used multi-session labels. They are not valid evidence. Current results: [E002](../experiments/EXPERIMENT_LOG.md).
+
 > Date: 2026-05-17
 > Scope: full router redesign — entropy floor, expanded aux features, per-FM calibration, multi-seed ensemble
 > File touched: `scripts/08_run_leaf.py` + `src/fmleaf/models/leaf/`

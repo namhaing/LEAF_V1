@@ -1,5 +1,7 @@
 # Reproducing OLD fm-forecasting/ results bit-for-bit
 
+> **Superseded (2026-12-23).** The results below, including IC +0.0429, chose epochs on the test set and used multi-session labels. They are not valid evidence. Current results: [E002](../experiments/EXPERIMENT_LOG.md).
+
 The current `.venv` uses recent library versions (torch 2.9.x, pandas 3.x,
 numpy 2.x) which produce results that differ from OLD by ~0.001 IC due to
 float-precision drift amplified through 100 training epochs.

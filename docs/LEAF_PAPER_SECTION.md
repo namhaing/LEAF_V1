@@ -1,5 +1,7 @@
 # LEAF — Paper-Ready Section (v2, post-redesign)
 
+> **Superseded (2026-12-23).** The results below, including IC +0.0429, chose epochs on the test set and used multi-session labels. They are not valid evidence. Current results: [E002](../experiments/EXPERIMENT_LOG.md).
+
 > Replaces the v1 prototype write-up. All numbers, architecture, and training procedure below match the current implementation in `scripts/08_run_leaf.py` + `src/fmleaf/models/leaf/` and the detailed ablation in `LEAF_IMPROVEMENT_REPORT.md`.
 
 ---

@@ -64,7 +64,7 @@ L = Huber(ŷ, y, δ=0.01) + α · max(0, H* − H(w))
   symmetric entropy bonus degenerates LEAF to Equal-Weight
 
 **Optimizer:** Adam, lr=1e-3, batch=32, 100 epochs, dropout=0.2
-**Early-stop:** best val Huber loss
+**Early-stop:** best Huber loss on the last 20% of val dates; LEAF trains on the first 80%
 **Ensemble:** 5 fixed seeds [42, 123, 2024, 7, 1337], averaged predictions
 **Determinism:** `cudnn.deterministic=True`, byte-reproducible
 
@@ -74,9 +74,9 @@ L = Huber(ŷ, y, δ=0.01) + α · max(0, H* − H(w))
 
 1. **Frozen base models** — keep TimesFM/Chronos-2/Moirai-2 untouched, train a small adapter
 2. **Two information streams** — slow regime context (via encoder) + fast per-sample signals (aux features) feed the router separately
-3. **Calibration decouples scale from ranking** — both RMSE and IC improve under the same Huber loss without needing α·huber + β·(1−IC) tuning
+3. **Calibration decouples scale from ranking** — design intent. In E002, calibration (added together with interaction and ticker features) lowered RMSE slightly but turned daily IC negative
 4. **Entropy floor (one-sided)** — necessary precondition for the other two pieces to take effect (without it the router collapses to a single FM)
-5. **Multi-seed ensemble** — single-seed IC has σ ≈ 0.028; averaging 5 seeds collapses noise and yields the deterministic +0.0429 headline result
+5. **Multi-seed ensemble** — single-seed IC has σ ≈ 0.028; averaging 5 seeds reduces that noise. The earlier +0.0429 result is superseded: in E002 pooled IC is −0.021
 
 ---
 

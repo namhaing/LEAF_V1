@@ -14,7 +14,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from fmleaf.config import load_config
-from fmleaf.data.panel import add_log_returns_to_macro, build_macro_frame, build_panel
+from fmleaf.data.panel import (
+    add_log_returns_to_macro, align_to_vn_calendar, build_macro_frame, build_panel,
+)
 from fmleaf.utils import ensure_dir, get_logger, utf8_stdout
 
 utf8_stdout()
@@ -42,6 +44,12 @@ def main():
     refi = monthly[refi_cols].dropna(subset=["interest_rate"]).copy()
     pmi = monthly[pmi_cols].dropna(subset=["pmi"]).copy()
 
+    panel_start = cfg.data.panel_start
+    if cfg.data.keep_all_sessions:
+        vn30, vix, hsi = align_to_vn_calendar(vnindex["date"], vn30, vix, hsi)
+        # Keep the warm-up rows so step 04 can compute rolling features; it trims them.
+        panel_start = cfg.data.start_date
+
     log.info("Building daily macro frame...")
     macro = build_macro_frame(
         vnindex=vnindex,
@@ -62,7 +70,7 @@ def main():
     log.info(f"  macro shape after features: {macro.shape}")
 
     log.info("Joining stocks + macro...")
-    panel = build_panel(stocks=stocks, macro=macro, panel_start=cfg.data.panel_start)
+    panel = build_panel(stocks=stocks, macro=macro, panel_start=panel_start)
     log.info(f"  panel shape: {panel.shape}")
     log.info(f"  tickers: {sorted(panel['ticker'].unique())}")
     log.info(f"  date range: {panel['date'].min().date()} → {panel['date'].max().date()}")
