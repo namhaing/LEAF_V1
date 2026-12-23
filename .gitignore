@@ -55,7 +55,7 @@ data/06_results/
 !data/01_raw/manual/README.md
 
 # ─── Model weights / checkpoints ───
-models/
+/models/
 *.pt
 *.pth
 *.ckpt
